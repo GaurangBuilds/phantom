@@ -10,6 +10,9 @@ on:
         required: true
         default: 'v0.1.0'
 
+env:
+  TAURI_VERSION: ${{ github.event.inputs.version || 'v0.1.0' }}
+
 jobs:
   build:
     runs-on: windows-latest
@@ -17,7 +20,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4.2.2
+        uses: actions/checkout@v4
 
       - name: Setup Rust (MSVC)
         uses: dtolnay/rust-toolchain@stable
@@ -25,19 +28,20 @@ jobs:
           target: x86_64-pc-windows-msvc
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4.0.3
+        uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
         shell: cmd
 
       - name: Build Tauri App
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@v1
         env:
-          TAURI_VERSION: ${{ github.event.inputs.version || 'v0.1.0' }}
+          TAURI_VERSION: ${{ env.TAURI_VERSION }}
         with:
           tagName: 'phantom-${{ env.TAURI_VERSION }}'
           releaseName: 'Phantom ${{ env.TAURI_VERSION }}'
