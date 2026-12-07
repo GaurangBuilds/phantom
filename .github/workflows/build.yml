@@ -1,0 +1,62 @@
+name: Build Tauri App
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v0.1.0)'
+        required: true
+        default: 'v0.1.0'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Rust (MSVC)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          target: x86_64-pc-windows-msvc
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Tauri App
+        uses: tauri-apps/tauri-action@v0
+        with:
+          tagName: phantom-${{ github.event.inputs.version || 'v0.1.0' }}
+          releaseName: 'Phantom ${{ github.event.inputs.version || "v0.1.0" }}'
+          draft: false
+          prerelease: false
+          releaseBody: |
+            ## Phantom - 10x Better Discord Alternative
+
+            ### Features
+            - **Lightweight**: <100MB RAM idle, <250MB in calls
+            - **Privacy-First**: E2E encryption (MLS), local-first sync
+            - **AI-Enhanced**: Smart summaries, voice transcription, moderation
+            - **Gaming Optimized**: In-game overlay, Rich Presence, per-game profiles
+            - **P2P Mesh**: Offline-first, libp2p + WebRTC
+            - **Cross-Platform**: Windows, macOS, Linux
+
+            ### Installation
+            1. Download `Phantom_0.1.0_x64-setup.exe`
+            2. Run installer (adds to startup automatically)
+            3. Launch and sign in with Google or continue as Guest (dev mode)
+
+            ### Requirements
+            - Windows 10/11 (64-bit)
+            - WebView2 (auto-installed if missing)
+        args: --target x86_64-pc-windows-msvc
