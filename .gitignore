@@ -1,0 +1,108 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+
+# Tauri
+src-tauri/target/
+src-tauri/*.dmg
+src-tauri/*.app
+src-tauri/*.exe
+src-tauri/*.msi
+src-tauri/*.AppImage
+src-tauri/*.deb
+src-tauri/*.rpm
+src-tauri/*.snap
+src-tauri/*.tar.gz
+src-tauri/*.tar.xz
+src-tauri/*.tar.zst
+src-tauri/*.pacman
+
+# Environment
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Testing
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# Cache
+.cache/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+.turbo/
+
+# TypeScript
+*.tsbuildinfo
+
+# Misc
+*.pem
+.vercel
+.netlify
+
+# Supabase
+supabase/.temp/
+supabase/functions/node_modules/
+
+# Tauri specific
+src-tauri/gen/
+src-tauri/Cargo.lock
+**/.DS_Store
+**/Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
+.temp/
+
+# Debug
+debug.log
+debug-*.log
+
+# Editor directories and files
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# VS Code
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json

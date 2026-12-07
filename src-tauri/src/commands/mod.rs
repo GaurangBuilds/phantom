@@ -1,0 +1,10 @@
+// Command modules
+pub mod overlay;
+pub mod updater;
+pub mod shortcuts;
+pub mod game_detection;
+pub mod encryption;
+pub mod p2p;
+pub mod ai;
+pub mod database;
+pub mod system;
