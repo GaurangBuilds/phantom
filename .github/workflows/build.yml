@@ -35,9 +35,11 @@ jobs:
 
       - name: Build Tauri App
         uses: tauri-apps/tauri-action@v0
+        env:
+          TAURI_VERSION: ${{ github.event.inputs.version || 'v0.1.0' }}
         with:
-          tagName: 'phantom-${{ github.event.inputs.version || "v0.1.0" }}'
-          releaseName: 'Phantom ${{ github.event.inputs.version || "v0.1.0" }}'
+          tagName: 'phantom-${{ env.TAURI_VERSION }}'
+          releaseName: 'Phantom ${{ env.TAURI_VERSION }}'
           draft: false
           prerelease: false
           releaseBody: |
