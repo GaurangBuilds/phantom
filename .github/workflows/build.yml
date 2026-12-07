@@ -2,7 +2,7 @@ name: Build Tauri App
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
     inputs:
       version:
@@ -59,4 +59,3 @@ jobs:
             ### Requirements
             - Windows 10/11 (64-bit)
             - WebView2 (auto-installed if missing)
-        args: --target x86_64-pc-windows-msvc
