@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Users, MessageSquare, Bell, Pin, Shield, Star, Crown, Settings, Hash, Volume2, Lock, Globe, Edit2, Trash2, Copy, Eye, Plus, ChevronDown } from 'lucide-react';
+import { X, Users, MessageSquare, Bell, Pin, Shield, Star, Crown, Settings, Hash, Volume2, Lock, Globe, Edit2, Trash2, Copy, Eye, Plus, ChevronDown, FileText } from 'lucide-react';
 import { useServerStore, useUIStore, useMessageStore, useVoiceStore, useAuthStore } from '@/store';
 import { cn } from '@/utils/cn';
 import type { UserStatus } from '@/types';
@@ -18,10 +18,12 @@ export function RightSidebar() {
   const [activeTab, setActiveTab] = useState<'members' | 'pins' | 'mentions' | 'files' | 'settings'>('members');
 
   const channel = currentChannelId
-    ? (channels.get(currentServerId || '') || []).find((c) => c.id === currentChannelId)
+    ? (channels[currentServerId || ''] || []).find((c) => c.id === currentChannelId)
     : null;
 
-  const members = currentServerId ? Array.from(serverMembers.get(currentServerId)?.values() || []) : [];
+  const members = currentServerId
+    ? Object.values(serverMembers[currentServerId] || {})
+    : [];
 
   if (!currentServerId && !currentChannelId) {
     return (
@@ -185,7 +187,7 @@ function MemberItem({ member }: { member: any }) {
             {user?.username?.charAt(0).toUpperCase()}
           </div>
         )}
-        <span className={cn('absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-[var(--bg-base)]', `bg-[${statusColors[user?.status as UserStatus || 'offline']}]`)} />
+        <span className={cn('absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-[var(--bg-base)]', `bg-[${statusColors[(user?.status as UserStatus) || 'offline']}]`)} />
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-[var(--text-primary)] truncate">
@@ -228,7 +230,7 @@ function ChannelSettingsTab({ channel }: { channel: any }) {
   return (
     <div className="p-4 space-y-6">
       <div>
-        <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-3">Channel Info</h3>
+        <h3 class="text-sm font-semibold text-[var(--text-primary)] mb-3">Channel Info</h3>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between text-[var(--text-secondary)]">
             <span>Name</span>
@@ -261,5 +263,3 @@ function ChannelSettingsTab({ channel }: { channel: any }) {
     </div>
   );
 }
-
-import { FileText } from 'lucide-react';
