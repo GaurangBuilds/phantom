@@ -129,7 +129,7 @@ function MembersTab({
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder="Filter members..."
-          className="flex-1 px-3 py-1.5 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--border-focus)] focus:outline-none"
+          className="flex-1 px-3 py-1.5 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent-primary)]"
         />
         <label className="flex items-center gap-1.5 text-sm text-[var(--text-muted)] cursor-pointer">
           <input
@@ -230,7 +230,7 @@ function ChannelSettingsTab({ channel }: { channel: any }) {
   return (
     <div className="p-4 space-y-6">
       <div>
-        <h3 class="text-sm font-semibold text-[var(--text-primary)] mb-3">Channel Info</h3>
+        <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-3">Channel Info</h3>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between text-[var(--text-secondary)]">
             <span>Name</span>
