@@ -18,16 +18,17 @@
         "minWidth": 800,
         "minHeight": 600,
         "decorations": false,
-        "transparent": true,
+        "transparent": false,
         "visible": false,
         "resizable": true,
         "fullscreen": false,
         "center": true,
-        "focus": true
+        "focus": true,
+        "backgroundColor": "#0a0a0f"
       }
     ],
     "security": {
-      "csp": "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' ws: wss: http: https:;"
+      "csp": "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' ws: wss: http: https:;"
     }
   },
   "bundle": {

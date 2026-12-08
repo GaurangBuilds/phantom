@@ -29,8 +29,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ToasterProvider>
-        {mounted && <ModalProvider>{children}</ModalProvider>}
-        {children}
+        {mounted ? <ModalProvider>{children}</ModalProvider> : children}
       </ToasterProvider>
     </QueryClientProvider>
   );

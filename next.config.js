@@ -4,7 +4,6 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  output: 'export',
   experimental: {
     optimizePackageImports: ['lucide-react', 'framer-motion'],
   },
@@ -17,6 +16,7 @@ const nextConfig = {
       { protocol: 'https', hostname: 'twemoji.maxcdn.com' },
     ],
     formats: ['image/avif', 'image/webp'],
+    unoptimized: true,
   },
   async headers() {
     return [

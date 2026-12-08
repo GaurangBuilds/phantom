@@ -28,7 +28,20 @@ jobs:
       - name: Setup Rust (MSVC)
         uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: stable
           target: x86_64-pc-windows-msvc
+          components: rust-src
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            src-tauri/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -47,6 +60,7 @@ jobs:
         uses: tauri-apps/tauri-action@v1
         env:
           TAURI_VERSION: ${{ env.TAURI_VERSION }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: 'phantom-${{ env.TAURI_VERSION }}'
           releaseName: 'Phantom ${{ env.TAURI_VERSION }}'

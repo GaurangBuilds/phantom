@@ -263,27 +263,28 @@ export function useVoiceSubscription(channelId: string | null) {
 
 export function useTypingIndicator(channelId: string | null) {
   const { addTypingUser, removeTypingUser, setTypingUsers } = useMessageStore();
+  const { user } = useAuthStore();
   const typingTimeoutsRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
 
   const startTyping = useCallback(() => {
-    if (!channelId) return;
+    if (!channelId || !user) return;
     const client = getSupabaseClient();
     client.channel(`typing:${channelId}`).send({
       type: 'broadcast',
       event: 'typing',
-      payload: { user_id: client.auth.getUser().then(u => u.data.user?.id) },
+      payload: { user_id: user.id },
     });
-  }, [channelId]);
+  }, [channelId, user]);
 
   const stopTyping = useCallback(() => {
-    if (!channelId) return;
+    if (!channelId || !user) return;
     const client = getSupabaseClient();
     client.channel(`typing:${channelId}`).send({
       type: 'broadcast',
       event: 'typing-stop',
-      payload: { user_id: client.auth.getUser().then(u => u.data.user?.id) },
+      payload: { user_id: user.id },
     });
-  }, [channelId]);
+  }, [channelId, user]);
 
   useEffect(() => {
     if (!channelId) return;

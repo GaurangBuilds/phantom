@@ -1,8 +1,12 @@
 import { createClient, SupabaseClient, RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 
-const SUPABASE_URL = process.env['NEXT_PUBLIC_SUPABASE_URL'] || process.env['VITE_SUPABASE_URL'] || 'http://localhost:54321';
-const SUPABASE_ANON_KEY = process.env['NEXT_PUBLIC_SUPABASE_ANON_KEY'] || process.env['VITE_SUPABASE_ANON_KEY'] || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
+const SUPABASE_URL = process.env['NEXT_PUBLIC_SUPABASE_URL'] || process.env['VITE_SUPABASE_URL'];
+const SUPABASE_ANON_KEY = process.env['NEXT_PUBLIC_SUPABASE_ANON_KEY'] || process.env['VITE_SUPABASE_ANON_KEY'];
+
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  throw new Error('Missing Supabase environment variables: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY must be set');
+}
 
 let supabaseInstance: SupabaseClient<Database> | null = null;
 
@@ -358,11 +362,14 @@ export async function getUserProfile(userId: string) {
 }
 
 // Subscribe to friend requests (real-time)
-export function subscribeToFriendRequests(
+export async function subscribeToFriendRequests(
   onInsert: (payload: any) => void,
   onUpdate: (payload: any) => void,
   onDelete: (payload: any) => void
 ) {
+  const user = await getUser();
+  if (!user) throw new Error('User not authenticated');
+
   const channel = supabase.channel('friend_requests');
 
   channel
@@ -372,7 +379,7 @@ export function subscribeToFriendRequests(
         event: 'INSERT',
         schema: 'public',
         table: 'friend_requests',
-        filter: `receiver_id=eq.${supabase.auth.getUser().then(u => u.data.user?.id)}`,
+        filter: `receiver_id=eq.${user.id}`,
       },
       onInsert
     )
@@ -382,7 +389,7 @@ export function subscribeToFriendRequests(
         event: 'UPDATE',
         schema: 'public',
         table: 'friend_requests',
-        filter: `receiver_id=eq.${supabase.auth.getUser().then(u => u.data.user?.id)}`,
+        filter: `receiver_id=eq.${user.id}`,
       },
       onUpdate
     )
@@ -392,7 +399,7 @@ export function subscribeToFriendRequests(
         event: 'DELETE',
         schema: 'public',
         table: 'friend_requests',
-        filter: `sender_id=eq.${supabase.auth.getUser().then(u => u.data.user?.id)}`,
+        filter: `sender_id=eq.${user.id}`,
       },
       onDelete
     )
@@ -402,10 +409,13 @@ export function subscribeToFriendRequests(
 }
 
 // Subscribe to friends list changes
-export function subscribeToFriends(
+export async function subscribeToFriends(
   onInsert: (payload: any) => void,
   onDelete: (payload: any) => void
 ) {
+  const user = await getUser();
+  if (!user) throw new Error('User not authenticated');
+
   const channel = supabase.channel('friends');
 
   channel
@@ -415,7 +425,7 @@ export function subscribeToFriends(
         event: 'INSERT',
         schema: 'public',
         table: 'friends',
-        filter: `user_id=eq.${supabase.auth.getUser().then(u => u.data.user?.id)}`,
+        filter: `user_id=eq.${user.id}`,
       },
       onInsert
     )
@@ -425,7 +435,7 @@ export function subscribeToFriends(
         event: 'DELETE',
         schema: 'public',
         table: 'friends',
-        filter: `user_id=eq.${supabase.auth.getUser().then(u => u.data.user?.id)}`,
+        filter: `user_id=eq.${user.id}`,
       },
       onDelete
     )

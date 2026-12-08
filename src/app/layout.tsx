@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import '@/styles/globals.css';
 import { Providers } from './providers';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 const geist = Geist({
   subsets: ['latin'],
@@ -67,7 +68,9 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://twemoji.maxcdn.com" />
       </head>
       <body className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] antialiased">
-        <Providers>{children}</Providers>
+        <ErrorBoundary>
+          <Providers>{children}</Providers>
+        </ErrorBoundary>
       </body>
     </html>
   );

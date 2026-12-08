@@ -58,10 +58,10 @@ interface ServerState {
   currentServerId: string | null;
   currentChannelId: string | null;
   currentDMId: string | null;
-  channels: Map<string, Channel[]>;
-  serverMembers: Map<string, Map<string, any>>;
-  roles: Map<string, Role[]>;
-  customEmojis: Map<string, CustomEmoji[]>;
+  channels: Record<string, Channel[]>;
+  serverMembers: Record<string, Record<string, any>>;
+  roles: Record<string, Role[]>;
+  customEmojis: Record<string, CustomEmoji[]>;
   setServers: (servers: Server[]) => void;
   addServer: (server: Server) => void;
   updateServer: (serverId: string, updates: Partial<Server>) => void;
@@ -74,7 +74,7 @@ interface ServerState {
   updateChannel: (serverId: string, channelId: string, updates: Partial<Channel>) => void;
   removeChannel: (serverId: string, channelId: string) => void;
   reorderChannels: (serverId: string, channels: Channel[]) => void;
-  setServerMembers: (serverId: string, members: Map<string, any>) => void;
+  setServerMembers: (serverId: string, members: Record<string, any>) => void;
   addServerMember: (serverId: string, member: any) => void;
   updateServerMember: (serverId: string, userId: string, updates: any) => void;
   removeServerMember: (serverId: string, userId: string) => void;
@@ -89,10 +89,10 @@ export const useServerStore = create<ServerState>()(
       currentServerId: null,
       currentChannelId: null,
       currentDMId: null,
-      channels: new Map(),
-      serverMembers: new Map(),
-      roles: new Map(),
-      customEmojis: new Map(),
+      channels: {},
+      serverMembers: {},
+      roles: {},
+      customEmojis: {},
 
       setServers: (servers) => set({ servers }),
       addServer: (server) => set((state) => ({ servers: [server, ...state.servers] })),
@@ -102,14 +102,10 @@ export const useServerStore = create<ServerState>()(
         })),
       removeServer: (serverId) =>
         set((state) => {
-          const newChannels = new Map(state.channels);
-          newChannels.delete(serverId);
-          const newMembers = new Map(state.serverMembers);
-          newMembers.delete(serverId);
-          const newRoles = new Map(state.roles);
-          newRoles.delete(serverId);
-          const newEmojis = new Map(state.customEmojis);
-          newEmojis.delete(serverId);
+          const { [serverId]: _, ...newChannels } = state.channels;
+          const { [serverId]: __, ...newMembers } = state.serverMembers;
+          const { [serverId]: ___, ...newRoles } = state.roles;
+          const { [serverId]: ____, ...newEmojis } = state.customEmojis;
           return {
             servers: state.servers.filter((s) => s.id !== serverId),
             channels: newChannels,
@@ -125,99 +121,96 @@ export const useServerStore = create<ServerState>()(
       setCurrentDM: (dmId) => set({ currentDMId: dmId }),
 
       setChannels: (serverId, channels) =>
-        set((state) => {
-          const newChannels = new Map(state.channels);
-          newChannels.set(serverId, channels);
-          return { channels: newChannels };
-        }),
+        set((state) => ({
+          channels: { ...state.channels, [serverId]: channels },
+        })),
 
       addChannel: (serverId, channel) =>
         set((state) => {
-          const newChannels = new Map(state.channels);
-          const existing = newChannels.get(serverId) || [];
-          newChannels.set(serverId, [...existing, channel].sort((a, b) => a.position - b.position));
-          return { channels: newChannels };
+          const existing = state.channels[serverId] || [];
+          return {
+            channels: {
+              ...state.channels,
+              [serverId]: [...existing, channel].sort((a, b) => a.position - b.position),
+            },
+          };
         }),
 
       updateChannel: (serverId, channelId, updates) =>
         set((state) => {
-          const newChannels = new Map(state.channels);
-          const existing = newChannels.get(serverId) || [];
-          newChannels.set(
-            serverId,
-            existing.map((c) => (c.id === channelId ? { ...c, ...updates } : c))
-          );
-          return { channels: newChannels };
+          const existing = state.channels[serverId] || [];
+          return {
+            channels: {
+              ...state.channels,
+              [serverId]: existing.map((c) => (c.id === channelId ? { ...c, ...updates } : c)),
+            },
+          };
         }),
 
       removeChannel: (serverId, channelId) =>
         set((state) => {
-          const newChannels = new Map(state.channels);
-          const existing = newChannels.get(serverId) || [];
-          newChannels.set(serverId, existing.filter((c) => c.id !== channelId));
-          return { channels: newChannels };
+          const existing = state.channels[serverId] || [];
+          return {
+            channels: {
+              ...state.channels,
+              [serverId]: existing.filter((c) => c.id !== channelId),
+            },
+          };
         }),
 
       reorderChannels: (serverId, channels) =>
-        set((state) => {
-          const newChannels = new Map(state.channels);
-          newChannels.set(serverId, channels);
-          return { channels: newChannels };
-        }),
+        set((state) => ({
+          channels: { ...state.channels, [serverId]: channels },
+        })),
 
       setServerMembers: (serverId, members) =>
-        set((state) => {
-          const newMembers = new Map(state.serverMembers);
-          newMembers.set(serverId, members);
-          return { serverMembers: newMembers };
-        }),
+        set((state) => ({
+          serverMembers: { ...state.serverMembers, [serverId]: members },
+        })),
 
       addServerMember: (serverId, member) =>
-        set((state) => {
-          const newMembers = new Map(state.serverMembers);
-          const existing = newMembers.get(serverId) || new Map();
-          existing.set(member.user_id, member);
-          newMembers.set(serverId, existing);
-          return { serverMembers: newMembers };
-        }),
+        set((state) => ({
+          serverMembers: {
+            ...state.serverMembers,
+            [serverId]: { ...state.serverMembers[serverId], [member.user_id]: member },
+          },
+        })),
 
       updateServerMember: (serverId, userId, updates) =>
         set((state) => {
-          const newMembers = new Map(state.serverMembers);
-          const existing = newMembers.get(serverId);
+          const existing = state.serverMembers[serverId];
           if (existing) {
-            const updated = new Map(existing);
-            updated.set(userId, { ...existing.get(userId), ...updates });
-            newMembers.set(serverId, updated);
+            return {
+              serverMembers: {
+                ...state.serverMembers,
+                [serverId]: { ...existing, [userId]: { ...existing[userId], ...updates } },
+              },
+            };
           }
-          return { serverMembers: newMembers };
+          return state;
         }),
 
       removeServerMember: (serverId, userId) =>
         set((state) => {
-          const newMembers = new Map(state.serverMembers);
-          const existing = newMembers.get(serverId);
+          const existing = state.serverMembers[serverId];
           if (existing) {
-            const updated = new Map(existing);
-            updated.delete(userId);
-            newMembers.set(serverId, updated);
+            const { [userId]: _, ...updated } = existing;
+            return {
+              serverMembers: { ...state.serverMembers, [serverId]: updated },
+            };
           }
-          return { serverMembers: newMembers };
+          return state;
         }),
 
       setRoles: (serverId, roles) =>
-        set((state) => {
-          const newRoles = new Map(state.roles);
-          newRoles.set(serverId, roles);
-          return { roles: newRoles };
-        }),
+        set((state) => ({
+          roles: { ...state.roles, [serverId]: roles },
+        })),
 
       setCustomEmojis: (serverId, emojis) =>
-        set((state) => {
-          const newEmojis = new Map(state.customEmojis);
-          newEmojis.set(serverId, emojis);
-          return { customEmojis: newEmojis };
-        }),
+        set((state) => ({
+          customEmojis: { ...state.customEmojis, [serverId]: emojis },
+        })),
     }),
     {
       name: 'phantom-servers',
@@ -232,12 +225,12 @@ export const useServerStore = create<ServerState>()(
 );
 
 interface MessageState {
-  messages: Map<string, Message[]>;
-  messageCache: Map<string, Message>;
-  optimisticMessages: Map<string, Message>;
-  typingUsers: Map<string, TypingIndicator[]>;
-  unreadCounts: Map<string, number>;
-  mentionCounts: Map<string, number>;
+  messages: Record<string, Message[]>;
+  messageCache: Record<string, Message>;
+  optimisticMessages: Record<string, Message>;
+  typingUsers: Record<string, TypingIndicator[]>;
+  unreadCounts: Record<string, number>;
+  mentionCounts: Record<string, number>;
   setMessages: (channelId: string, messages: Message[]) => void;
   prependMessages: (channelId: string, messages: Message[]) => void;
   appendMessages: (channelId: string, messages: Message[]) => void;
@@ -261,173 +254,154 @@ interface MessageState {
 export const useMessageStore = create<MessageState>()(
   persist(
     (set, get) => ({
-      messages: new Map(),
-      messageCache: new Map(),
-      optimisticMessages: new Map(),
-      typingUsers: new Map(),
-      unreadCounts: new Map(),
-      mentionCounts: new Map(),
+      messages: {},
+      messageCache: {},
+      optimisticMessages: {},
+      typingUsers: {},
+      unreadCounts: {},
+      mentionCounts: {},
 
       setMessages: (channelId, messages) =>
-        set((state) => {
-          const newMessages = new Map(state.messages);
-          newMessages.set(channelId, messages);
-          const newCache = new Map(state.messageCache);
-          messages.forEach((m) => newCache.set(m.id, m));
-          return { messages: newMessages, messageCache: newCache };
-        }),
+        set((state) => ({
+          messages: { ...state.messages, [channelId]: messages },
+          messageCache: { ...state.messageCache, ...Object.fromEntries(messages.map(m => [m.id, m])) },
+        })),
 
       prependMessages: (channelId, messages) =>
         set((state) => {
-          const newMessages = new Map(state.messages);
-          const existing = newMessages.get(channelId) || [];
-          newMessages.set(channelId, [...messages, ...existing]);
-          const newCache = new Map(state.messageCache);
-          messages.forEach((m) => newCache.set(m.id, m));
-          return { messages: newMessages, messageCache: newCache };
+          const existing = state.messages[channelId] || [];
+          return {
+            messages: { ...state.messages, [channelId]: [...messages, ...existing] },
+            messageCache: { ...state.messageCache, ...Object.fromEntries(messages.map(m => [m.id, m])) },
+          };
         }),
 
       appendMessages: (channelId, messages) =>
         set((state) => {
-          const newMessages = new Map(state.messages);
-          const existing = newMessages.get(channelId) || [];
-          newMessages.set(channelId, [...existing, ...messages]);
-          const newCache = new Map(state.messageCache);
-          messages.forEach((m) => newCache.set(m.id, m));
-          return { messages: newMessages, messageCache: newCache };
+          const existing = state.messages[channelId] || [];
+          return {
+            messages: { ...state.messages, [channelId]: [...existing, ...messages] },
+            messageCache: { ...state.messageCache, ...Object.fromEntries(messages.map(m => [m.id, m])) },
+          };
         }),
 
       addMessage: (message) =>
         set((state) => {
-          const newMessages = new Map(state.messages);
-          const existing = newMessages.get(message.channel_id) || [];
+          const existing = state.messages[message.channel_id] || [];
           if (!existing.find((m) => m.id === message.id)) {
-            newMessages.set(message.channel_id, [message, ...existing]);
+            return {
+              messages: { ...state.messages, [message.channel_id]: [message, ...existing] },
+              messageCache: { ...state.messageCache, [message.id]: message },
+            };
           }
-          const newCache = new Map(state.messageCache);
-          newCache.set(message.id, message);
-          return { messages: newMessages, messageCache: newCache };
+          return { messageCache: { ...state.messageCache, [message.id]: message } };
         }),
 
       updateMessage: (channelId, messageId, updates) =>
         set((state) => {
-          const newMessages = new Map(state.messages);
-          const existing = newMessages.get(channelId) || [];
-          newMessages.set(
-            channelId,
-            existing.map((m) => (m.id === messageId ? { ...m, ...updates } : m))
-          );
-          const newCache = new Map(state.messageCache);
-          const cached = newCache.get(messageId);
-          if (cached) newCache.set(messageId, { ...cached, ...updates });
-          return { messages: newMessages, messageCache: newCache };
+          const existing = state.messages[channelId] || [];
+          return {
+            messages: {
+              ...state.messages,
+              [channelId]: existing.map((m) => (m.id === messageId ? { ...m, ...updates } : m)),
+            },
+            messageCache: {
+              ...state.messageCache,
+              [messageId]: state.messageCache[messageId] ? { ...state.messageCache[messageId], ...updates } : state.messageCache[messageId],
+            },
+          };
         }),
 
       deleteMessage: (channelId, messageId) =>
         set((state) => {
-          const newMessages = new Map(state.messages);
-          const existing = newMessages.get(channelId) || [];
-          newMessages.set(channelId, existing.filter((m) => m.id !== messageId));
-          const newCache = new Map(state.messageCache);
-          newCache.delete(messageId);
-          return { messages: newMessages, messageCache: newCache };
+          const existing = state.messages[channelId] || [];
+          const { [messageId]: _, ...newCache } = state.messageCache;
+          return {
+            messages: { ...state.messages, [channelId]: existing.filter((m) => m.id !== messageId) },
+            messageCache: newCache,
+          };
         }),
 
       addOptimisticMessage: (message) =>
-        set((state) => {
-          const newOptimistic = new Map(state.optimisticMessages);
-          newOptimistic.set(message.id, message);
-          return { optimisticMessages: newOptimistic };
-        }),
+        set((state) => ({
+          optimisticMessages: { ...state.optimisticMessages, [message.id]: message },
+        })),
 
       confirmOptimisticMessage: (tempId, realMessage) =>
         set((state) => {
-          const newOptimistic = new Map(state.optimisticMessages);
-          newOptimistic.delete(tempId);
-          const newMessages = new Map(state.messages);
-          const existing = newMessages.get(realMessage.channel_id) || [];
+          const { [tempId]: _, ...newOptimistic } = state.optimisticMessages;
+          const existing = state.messages[realMessage.channel_id] || [];
           const filtered = existing.filter((m) => m.id !== tempId);
-          newMessages.set(realMessage.channel_id, [realMessage, ...filtered]);
-          const newCache = new Map(state.messageCache);
-          newCache.set(realMessage.id, realMessage);
-          return { optimisticMessages: newOptimistic, messages: newMessages, messageCache: newCache };
+          return {
+            optimisticMessages: newOptimistic,
+            messages: { ...state.messages, [realMessage.channel_id]: [realMessage, ...filtered] },
+            messageCache: { ...state.messageCache, [realMessage.id]: realMessage },
+          };
         }),
 
       removeOptimisticMessage: (tempId) =>
         set((state) => {
-          const newOptimistic = new Map(state.optimisticMessages);
-          newOptimistic.delete(tempId);
+          const { [tempId]: _, ...newOptimistic } = state.optimisticMessages;
           return { optimisticMessages: newOptimistic };
         }),
 
       setTypingUsers: (channelId, users) =>
-        set((state) => {
-          const newTyping = new Map(state.typingUsers);
-          newTyping.set(channelId, users);
-          return { typingUsers: newTyping };
-        }),
+        set((state) => ({
+          typingUsers: { ...state.typingUsers, [channelId]: users },
+        })),
 
       addTypingUser: (channelId, user) =>
         set((state) => {
-          const newTyping = new Map(state.typingUsers);
-          const existing = newTyping.get(channelId) || [];
+          const existing = state.typingUsers[channelId] || [];
           if (!existing.find((u) => u.user_id === user.user_id)) {
-            newTyping.set(channelId, [...existing, user]);
+            return {
+              typingUsers: { ...state.typingUsers, [channelId]: [...existing, user] },
+            };
           }
-          return { typingUsers: newTyping };
+          return state;
         }),
 
       removeTypingUser: (channelId, userId) =>
         set((state) => {
-          const newTyping = new Map(state.typingUsers);
-          const existing = newTyping.get(channelId) || [];
-          newTyping.set(channelId, existing.filter((u) => u.user_id !== userId));
-          return { typingUsers: newTyping };
+          const existing = state.typingUsers[channelId] || [];
+          return {
+            typingUsers: { ...state.typingUsers, [channelId]: existing.filter((u) => u.user_id !== userId) },
+          };
         }),
 
       setUnreadCount: (channelId, count) =>
-        set((state) => {
-          const newUnread = new Map(state.unreadCounts);
-          newUnread.set(channelId, count);
-          return { unreadCounts: newUnread };
-        }),
+        set((state) => ({
+          unreadCounts: { ...state.unreadCounts, [channelId]: count },
+        })),
 
       incrementUnreadCount: (channelId) =>
-        set((state) => {
-          const newUnread = new Map(state.unreadCounts);
-          const current = newUnread.get(channelId) || 0;
-          newUnread.set(channelId, current + 1);
-          return { unreadCounts: newUnread };
-        }),
+        set((state) => ({
+          unreadCounts: { ...state.unreadCounts, [channelId]: (state.unreadCounts[channelId] || 0) + 1 },
+        })),
 
       clearUnreadCount: (channelId) =>
-        set((state) => {
-          const newUnread = new Map(state.unreadCounts);
-          newUnread.set(channelId, 0);
-          return { unreadCounts: newUnread };
-        }),
+        set((state) => ({
+          unreadCounts: { ...state.unreadCounts, [channelId]: 0 },
+        })),
 
       setMentionCount: (channelId, count) =>
-        set((state) => {
-          const newMentions = new Map(state.mentionCounts);
-          newMentions.set(channelId, count);
-          return { mentionCounts: newMentions };
-        }),
+        set((state) => ({
+          mentionCounts: { ...state.mentionCounts, [channelId]: count },
+        })),
 
       clearCache: () =>
-        set({ messages: new Map(), messageCache: new Map(), optimisticMessages: new Map() }),
+        set({ messages: {}, messageCache: {}, optimisticMessages: {} }),
 
       pruneCache: (channelId, maxMessages) =>
         set((state) => {
-          const newMessages = new Map(state.messages);
-          const existing = newMessages.get(channelId);
+          const existing = state.messages[channelId];
           if (existing && existing.length > maxMessages) {
             const toKeep = existing.slice(0, maxMessages);
             const toRemove = existing.slice(maxMessages);
-            newMessages.set(channelId, toKeep);
-            const newCache = new Map(state.messageCache);
-            toRemove.forEach((m) => newCache.delete(m.id));
-            return { messages: newMessages, messageCache: newCache };
+            const { [channelId]: _, ...newMessages } = state.messages;
+            const newCache = { ...state.messageCache };
+            toRemove.forEach((m) => delete newCache[m.id]);
+            return { messages: { ...newMessages, [channelId]: toKeep }, messageCache: newCache };
           }
           return state;
         }),
@@ -436,8 +410,8 @@ export const useMessageStore = create<MessageState>()(
       name: 'phantom-messages',
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
-        unreadCounts: Object.fromEntries(state.unreadCounts),
-        mentionCounts: Object.fromEntries(state.mentionCounts),
+        unreadCounts: state.unreadCounts,
+        mentionCounts: state.mentionCounts,
       }),
     }
   )
