@@ -25,18 +25,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Rust (MSVC)
+      - name: Setup Rust (MSVC host + target)
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: stable
           target: x86_64-pc-windows-msvc
           components: rust-src
+          default-host: x86_64-pc-windows-msvc
 
-      - name: Force MSVC host toolchain
-        run: |
-          rustup default stable-x86_64-pc-windows-msvc
-          rustup set default-host x86_64-pc-windows-msvc
-          rustc -vV
+      - name: Verify Rust toolchain
+        run: rustc -vV
 
       - name: Cache Cargo
         uses: actions/cache@v4
@@ -63,7 +61,7 @@ jobs:
         run: npm run build
 
       - name: Build Tauri App
-        uses: tauri-apps/tauri-action@v1
+        uses: tauri-apps/tauri-action@v0
         env:
           TAURI_VERSION: ${{ env.TAURI_VERSION }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
