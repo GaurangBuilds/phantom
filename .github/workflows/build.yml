@@ -32,6 +32,12 @@ jobs:
           target: x86_64-pc-windows-msvc
           components: rust-src
 
+      - name: Force MSVC host toolchain
+        run: |
+          rustup default stable-x86_64-pc-windows-msvc
+          rustup set default-host x86_64-pc-windows-msvc
+          rustc -vV
+
       - name: Cache Cargo
         uses: actions/cache@v4
         with:
@@ -43,10 +49,10 @@ jobs:
             src-tauri/target
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
-      - name: Setup Node.js
+      - name: Setup Node.js (LTS)
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
