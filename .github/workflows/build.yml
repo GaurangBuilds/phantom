@@ -25,13 +25,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Rust (MSVC host + target)
+      - name: Setup Rust (MSVC host + target via rust-toolchain.toml)
         uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: stable
-          target: x86_64-pc-windows-msvc
-          components: rust-src
-          default-host: x86_64-pc-windows-msvc
 
       - name: Verify Rust toolchain
         run: rustc -vV
