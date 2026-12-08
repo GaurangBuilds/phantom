@@ -1,6 +1,29 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import type { User, Server, Channel, Message, DMChannel, VoiceUserState, FriendWithProfile, PendingFriendRequest, SentFriendRequest, UserStatus, Theme, Language, AppSettings, OverlayConfig, NotificationSettings, KeybindSettings, CustomEmoji, Role, TypingIndicator, PresenceUpdate, Activity, ActivityType } from '@/types';
+import type {
+  User,
+  Server,
+  Channel,
+  Message,
+  DMChannel,
+  VoiceUserState,
+  FriendWithProfile,
+  PendingFriendRequest,
+  SentFriendRequest,
+  UserStatus,
+  Theme,
+  Language,
+  AppSettings,
+  OverlayConfig,
+  NotificationSettings,
+  KeybindSettings,
+  CustomEmoji,
+  Role,
+  TypingIndicator,
+  PresenceUpdate,
+  Activity,
+  ActivityType,
+} from '@/types';
 
 // ============================================
 // CORE UTILITIES
@@ -21,7 +44,11 @@ export function generateSnowflake(): string {
   return ((BigInt(timestamp) << 22n) | (BigInt(workerId) << 12n) | BigInt(sequence)).toString();
 }
 
-export function parseSnowflake(id: string): { timestamp: number; workerId: number; sequence: number } {
+export function parseSnowflake(id: string): {
+  timestamp: number;
+  workerId: number;
+  sequence: number;
+} {
   const bigInt = BigInt(id);
   return {
     timestamp: Number(bigInt >> 22n),
@@ -85,7 +112,10 @@ export function slugify(str: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-export function formatDistanceToNow(date: Date | string, options?: { addSuffix?: boolean }): string {
+export function formatDistanceToNow(
+  date: Date | string,
+  options?: { addSuffix?: boolean }
+): string {
   const now = new Date();
   const then = new Date(date);
   const diffMs = now.getTime() - then.getTime();
@@ -138,7 +168,7 @@ export function formatTimestamp(date: Date | string): string {
 export function getInitials(name: string): string {
   return name
     .split(' ')
-    .map((n) => n[0])
+    .map(n => n[0])
     .join('')
     .toUpperCase()
     .slice(0, 2);
@@ -232,9 +262,15 @@ export function hexToHsl(hex: string): { h: number; s: number; l: number } {
     const d = max - min;
     s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
     switch (max) {
-      case rNorm: h = (gNorm - bNorm) / d + (gNorm < bNorm ? 6 : 0); break;
-      case gNorm: h = (bNorm - rNorm) / d + 2; break;
-      case bNorm: h = (rNorm - gNorm) / d + 4; break;
+      case rNorm:
+        h = (gNorm - bNorm) / d + (gNorm < bNorm ? 6 : 0);
+        break;
+      case gNorm:
+        h = (bNorm - rNorm) / d + 2;
+        break;
+      case bNorm:
+        h = (rNorm - gNorm) / d + 4;
+        break;
     }
     h /= 6;
   }
@@ -314,7 +350,10 @@ export function getFocusableElements(container: HTMLElement): HTMLElement[] {
     '[contenteditable="true"]',
   ].join(', ');
   return Array.from(container.querySelectorAll<HTMLElement>(selector)).filter(
-    (el) => el.offsetWidth > 0 && el.offsetHeight > 0 && window.getComputedStyle(el).visibility !== 'hidden'
+    el =>
+      el.offsetWidth > 0 &&
+      el.offsetHeight > 0 &&
+      window.getComputedStyle(el).visibility !== 'hidden'
   );
 }
 
@@ -341,7 +380,10 @@ export function trapFocus(container: HTMLElement): () => void {
   return () => container.removeEventListener('keydown', handleKeyDown);
 }
 
-export function announceToScreenReader(message: string, priority: 'polite' | 'assertive' = 'polite'): void {
+export function announceToScreenReader(
+  message: string,
+  priority: 'polite' | 'assertive' = 'polite'
+): void {
   const announcer = document.createElement('div');
   announcer.setAttribute('role', 'status');
   announcer.setAttribute('aria-live', priority);
@@ -444,21 +486,27 @@ export function sanitizeHtml(html: string): string {
 
 export function validateMessageContent(content: string): { valid: boolean; error?: string } {
   if (!content.trim()) return { valid: false, error: 'Message cannot be empty' };
-  if (content.length > 2000) return { valid: false, error: 'Message too long (max 2000 characters)' };
+  if (content.length > 2000)
+    return { valid: false, error: 'Message too long (max 2000 characters)' };
   return { valid: true };
 }
 
 export function validateServerName(name: string): { valid: boolean; error?: string } {
   if (!name.trim()) return { valid: false, error: 'Server name cannot be empty' };
-  if (name.length > 100) return { valid: false, error: 'Server name too long (max 100 characters)' };
+  if (name.length > 100)
+    return { valid: false, error: 'Server name too long (max 100 characters)' };
   return { valid: true };
 }
 
 export function validateChannelName(name: string): { valid: boolean; error?: string } {
   if (!name.trim()) return { valid: false, error: 'Channel name cannot be empty' };
-  if (name.length > 100) return { valid: false, error: 'Channel name too long (max 100 characters)' };
+  if (name.length > 100)
+    return { valid: false, error: 'Channel name too long (max 100 characters)' };
   if (!/^[a-z0-9_-]+$/.test(name.toLowerCase())) {
-    return { valid: false, error: 'Channel name can only contain lowercase letters, numbers, hyphens, and underscores' };
+    return {
+      valid: false,
+      error: 'Channel name can only contain lowercase letters, numbers, hyphens, and underscores',
+    };
   }
   return { valid: true };
 }
@@ -538,11 +586,10 @@ export async function base64ToFile(base64: string, filename: string): Promise<Fi
 // ============================================
 
 export async function generateKeyPair(): Promise<{ publicKey: CryptoKey; privateKey: CryptoKey }> {
-  return window.crypto.subtle.generateKey(
-    { name: 'ECDH', namedCurve: 'P-256' },
-    true,
-    ['deriveKey', 'deriveBits']
-  );
+  return window.crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, [
+    'deriveKey',
+    'deriveBits',
+  ]);
 }
 
 export async function deriveSharedKey(
@@ -565,11 +612,7 @@ export async function encryptMessage(
   const encoder = new TextEncoder();
   const data = encoder.encode(message);
   const iv = window.crypto.getRandomValues(new Uint8Array(12));
-  const ciphertext = await window.crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv },
-    key,
-    data
-  );
+  const ciphertext = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
   return { ciphertext, iv: iv.buffer };
 }
 
@@ -593,7 +636,7 @@ export async function exportPublicKey(key: CryptoKey): Promise<string> {
 }
 
 export async function importPublicKey(spki: string): Promise<CryptoKey> {
-  const binary = Uint8Array.from(atob(spki), (c) => c.charCodeAt(0));
+  const binary = Uint8Array.from(atob(spki), c => c.charCodeAt(0));
   return window.crypto.subtle.importKey(
     'spki',
     binary,
@@ -619,7 +662,7 @@ export async function verifySignature(
   publicKey: CryptoKey
 ): Promise<boolean> {
   const encoder = new TextEncoder();
-  const sigBytes = Uint8Array.from(atob(signature), (c) => c.charCodeAt(0));
+  const sigBytes = Uint8Array.from(atob(signature), c => c.charCodeAt(0));
   return window.crypto.subtle.verify(
     { name: 'ECDSA', hash: 'SHA-256' },
     publicKey,
@@ -664,7 +707,16 @@ export function createMlsGroup(creatorId: string, creatorPublicKey: string): Mls
     groupId: generateId(),
     epoch: 0,
     members: new Map([[creatorId, { publicKey: creatorPublicKey, index: 0 }]]),
-    tree: [{ index: 0, publicKey: creatorPublicKey, parent: null, left: null, right: null, blank: false }],
+    tree: [
+      {
+        index: 0,
+        publicKey: creatorPublicKey,
+        parent: null,
+        left: null,
+        right: null,
+        blank: false,
+      },
+    ],
   };
 }
 
@@ -696,14 +748,11 @@ export function addMemberToGroup(
   };
 }
 
-export function removeMemberFromGroup(
-  group: MlsGroupState,
-  memberId: string
-): MlsGroupState {
+export function removeMemberFromGroup(group: MlsGroupState, memberId: string): MlsGroupState {
   const member = group.members.get(memberId);
   if (!member) return group;
 
-  const newTree = group.tree.map((node) =>
+  const newTree = group.tree.map(node =>
     node.index === member.index ? { ...node, blank: true, publicKey: null } : node
   );
   const newMembers = new Map(group.members);
@@ -718,7 +767,7 @@ export function removeMemberFromGroup(
 }
 
 export function getGroupPublicKeys(group: MlsGroupState): string[] {
-  return Array.from(group.members.values()).map((m) => m.publicKey);
+  return Array.from(group.members.values()).map(m => m.publicKey);
 }
 
 // ============================================
@@ -791,10 +840,7 @@ export interface WebRTCConfig {
 }
 
 export const defaultWebRTCConfig: WebRTCConfig = {
-  iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-  ],
+  iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }],
   iceTransportPolicy: 'all',
   bundlePolicy: 'max-bundle',
   rtcpMuxPolicy: 'require',
@@ -890,7 +936,9 @@ export function generatePeerId(): string {
   return `12D3KooW${generateId()}`;
 }
 
-export function parseMultiaddr(addr: string): { protocol: string; address: string; port?: number } | null {
+export function parseMultiaddr(
+  addr: string
+): { protocol: string; address: string; port?: number } | null {
   const match = addr.match(/\/([^/]+)\/([^/]+)(?:\/(\d+))?/);
   if (!match || !match[1] || !match[2]) return null;
   return {
@@ -955,7 +1003,7 @@ export class OnnxModel {
 
       if (this.config.tokenizerUrl) {
         // Load tokenizer (would use @xenova/transformers in practice)
-        // @ts-ignore - optional dependency
+        // @ts-expect-error - optional dependency
         const { AutoTokenizer } = await import('@xenova/transformers');
         this.tokenizer = await AutoTokenizer.from_pretrained(this.config.tokenizerUrl);
       }
@@ -995,7 +1043,7 @@ export class OnnxModel {
       const words = ['This', 'is', 'a', 'streaming', 'response', 'from', 'the', 'model', '.'];
       for (const word of words) {
         yield word + ' ';
-        await new Promise((r) => setTimeout(r, 50));
+        await new Promise(r => setTimeout(r, 50));
       }
     }
 
@@ -1058,7 +1106,9 @@ export class WhisperModel {
     };
   }
 
-  async streamTranscribe(audioChunks: AsyncGenerator<Float32Array>): Promise<AsyncGenerator<TranscriptionResult>> {
+  async streamTranscribe(
+    audioChunks: AsyncGenerator<Float32Array>
+  ): Promise<AsyncGenerator<TranscriptionResult>> {
     if (!this.loaded) await this.load();
 
     async function* generator() {
@@ -1114,7 +1164,7 @@ export class WasmPluginManager {
 
   async initialize(): Promise<void> {
     try {
-      // @ts-ignore - optional dependency
+      // @ts-expect-error - optional dependency
       const extism = await import('@extism/extism');
       this.extism = extism;
     } catch {
@@ -1208,7 +1258,7 @@ export function createPerformanceObserver(
   if (typeof PerformanceObserver === 'undefined') return null;
 
   try {
-    const observer = new PerformanceObserver((list) => callback(list.getEntries()));
+    const observer = new PerformanceObserver(list => callback(list.getEntries()));
     observer.observe({ entryTypes });
     return observer;
   } catch {
@@ -1246,7 +1296,7 @@ export const bundleAnalyzer = {
 
   // Dynamic imports for code splitting
   lazyLoad: <T>(importFn: () => Promise<{ default: T }>): Promise<T> =>
-    importFn().then((mod) => mod.default),
+    importFn().then(mod => mod.default),
 
   // Preload critical resources
   preload: (href: string, as: 'script' | 'style' | 'font' | 'image' = 'script'): void => {
@@ -1276,12 +1326,16 @@ export function useIsomorphicLayoutEffect(): typeof import('react').useLayoutEff
   return typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 }
 
-export function classNames(...classes: (string | boolean | undefined | null | Record<string, boolean>)[]): string {
+export function classNames(
+  ...classes: (string | boolean | undefined | null | Record<string, boolean>)[]
+): string {
   return classes
-    .flatMap((c) => {
+    .flatMap(c => {
       if (typeof c === 'string') return c;
       if (typeof c === 'object' && c !== null) {
-        return Object.entries(c).filter(([, v]) => v).map(([k]) => k);
+        return Object.entries(c)
+          .filter(([, v]) => v)
+          .map(([k]) => k);
       }
       return [];
     })
@@ -1305,7 +1359,8 @@ export const queryKeys = {
   servers: () => ['servers'] as const,
   channels: (serverId: string) => ['channels', serverId] as const,
   channel: (id: string) => ['channel', id] as const,
-  messages: (channelId: string, params?: Record<string, any>) => ['messages', channelId, params] as const,
+  messages: (channelId: string, params?: Record<string, any>) =>
+    ['messages', channelId, params] as const,
   dmChannels: () => ['dmChannels'] as const,
   dmChannel: (id: string) => ['dmChannel', id] as const,
   friends: () => ['friends'] as const,
@@ -1337,7 +1392,9 @@ export const cacheTimes = {
 // ZUSTAND UTILITIES
 // ============================================
 
-export function createSelectors<State extends Record<string, any>>(store: { getState: () => State }) {
+export function createSelectors<State extends Record<string, any>>(store: {
+  getState: () => State;
+}) {
   const state = store.getState();
   const selectors = {} as {
     [K in keyof State]: () => State[K];
@@ -1416,7 +1473,12 @@ export const motionVariants = {
   },
   modal: {
     hidden: { opacity: 0, scale: 0.95, y: 20 },
-    visible: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.2, ease: [0.34, 1.56, 0.64, 1] } },
+    visible: {
+      opacity: 1,
+      scale: 1,
+      y: 0,
+      transition: { duration: 0.2, ease: [0.34, 1.56, 0.64, 1] },
+    },
     exit: { opacity: 0, scale: 0.95, y: 20, transition: { duration: 0.15 } },
   },
   tooltip: {
@@ -1588,7 +1650,7 @@ export function applyTheme(theme: Theme): void {
 }
 
 export function toggleTheme(): Theme {
-  const current = getCssVar('--theme') as Theme || 'system';
+  const current = (getCssVar('--theme') as Theme) || 'system';
   const next: Theme = current === 'dark' ? 'light' : current === 'light' ? 'system' : 'dark';
   applyTheme(next);
   return next;
@@ -1770,7 +1832,7 @@ export class IndexedDBAdapter implements StorageAdapter {
         this.db = request.result;
         resolve();
       };
-      request.onupgradeneeded = (event) => {
+      request.onupgradeneeded = event => {
         const db = (event.target as IDBOpenDBRequest).result;
         if (!db.objectStoreNames.contains(this.storeName)) {
           db.createObjectStore(this.storeName);
@@ -1930,7 +1992,18 @@ export function createErrorBoundary(): {
 // INTERNATIONALIZATION
 // ============================================
 
-export const supportedLanguages: Language[] = ['en', 'es', 'fr', 'de', 'ja', 'ko', 'zh', 'ru', 'pt', 'it'];
+export const supportedLanguages: Language[] = [
+  'en',
+  'es',
+  'fr',
+  'de',
+  'ja',
+  'ko',
+  'zh',
+  'ru',
+  'pt',
+  'it',
+];
 
 export const languageNames: Record<Language, string> = {
   en: 'English',
@@ -1958,7 +2031,11 @@ export function formatCurrency(amount: number, currency = 'USD', locale: Languag
   return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
 }
 
-export function formatDate(date: Date | string, locale: Language = 'en', options?: Intl.DateTimeFormatOptions): string {
+export function formatDate(
+  date: Date | string,
+  locale: Language = 'en',
+  options?: Intl.DateTimeFormatOptions
+): string {
   return new Intl.DateTimeFormat(locale, options).format(new Date(date));
 }
 
@@ -1977,7 +2054,13 @@ export interface KeybindAction {
   category: string;
 }
 
-export function parseKeybind(keybind: string): { key: string; ctrl: boolean; shift: boolean; alt: boolean; meta: boolean } {
+export function parseKeybind(keybind: string): {
+  key: string;
+  ctrl: boolean;
+  shift: boolean;
+  alt: boolean;
+  meta: boolean;
+} {
   const parts = keybind.toLowerCase().split('+');
   const key = parts[parts.length - 1] || '';
   return {
@@ -2020,7 +2103,10 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
   return Notification.requestPermission();
 }
 
-export function showNotification(title: string, options?: NotificationOptions): Notification | null {
+export function showNotification(
+  title: string,
+  options?: NotificationOptions
+): Notification | null {
   if (Notification.permission !== 'granted') return null;
   return new Notification(title, {
     icon: '/icons/icon-192.png',
@@ -2029,7 +2115,9 @@ export function showNotification(title: string, options?: NotificationOptions): 
   });
 }
 
-export function playNotificationSound(soundPack: 'classic' | 'minimal' | 'custom' = 'classic'): void {
+export function playNotificationSound(
+  soundPack: 'classic' | 'minimal' | 'custom' = 'classic'
+): void {
   const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
   const oscillator = audioContext.createOscillator();
   const gainNode = audioContext.createGain();

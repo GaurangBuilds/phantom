@@ -36,19 +36,19 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    set => ({
       user: null,
       session: null,
       isLoading: true,
-      setUser: (user) => set({ user }),
-      setSession: (session) => set({ session }),
-      setLoading: (isLoading) => set({ isLoading }),
+      setUser: user => set({ user }),
+      setSession: session => set({ session }),
+      setLoading: isLoading => set({ isLoading }),
       logout: () => set({ user: null, session: null }),
     }),
     {
       name: 'phantom-auth',
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ user: state.user, session: state.session }),
+      partialize: state => ({ user: state.user, session: state.session }),
     }
   )
 );
@@ -94,20 +94,20 @@ export const useServerStore = create<ServerState>()(
       roles: {},
       customEmojis: {},
 
-      setServers: (servers) => set({ servers }),
-      addServer: (server) => set((state) => ({ servers: [server, ...state.servers] })),
+      setServers: servers => set({ servers }),
+      addServer: server => set(state => ({ servers: [server, ...state.servers] })),
       updateServer: (serverId, updates) =>
-        set((state) => ({
-          servers: state.servers.map((s) => (s.id === serverId ? { ...s, ...updates } : s)),
+        set(state => ({
+          servers: state.servers.map(s => (s.id === serverId ? { ...s, ...updates } : s)),
         })),
-      removeServer: (serverId) =>
-        set((state) => {
+      removeServer: serverId =>
+        set(state => {
           const { [serverId]: _, ...newChannels } = state.channels;
           const { [serverId]: __, ...newMembers } = state.serverMembers;
           const { [serverId]: ___, ...newRoles } = state.roles;
           const { [serverId]: ____, ...newEmojis } = state.customEmojis;
           return {
-            servers: state.servers.filter((s) => s.id !== serverId),
+            servers: state.servers.filter(s => s.id !== serverId),
             channels: newChannels,
             serverMembers: newMembers,
             roles: newRoles,
@@ -116,17 +116,17 @@ export const useServerStore = create<ServerState>()(
           };
         }),
 
-      setCurrentServer: (serverId) => set({ currentServerId: serverId }),
-      setCurrentChannel: (channelId) => set({ currentChannelId: channelId }),
-      setCurrentDM: (dmId) => set({ currentDMId: dmId }),
+      setCurrentServer: serverId => set({ currentServerId: serverId }),
+      setCurrentChannel: channelId => set({ currentChannelId: channelId }),
+      setCurrentDM: dmId => set({ currentDMId: dmId }),
 
       setChannels: (serverId, channels) =>
-        set((state) => ({
+        set(state => ({
           channels: { ...state.channels, [serverId]: channels },
         })),
 
       addChannel: (serverId, channel) =>
-        set((state) => {
+        set(state => {
           const existing = state.channels[serverId] || [];
           return {
             channels: {
@@ -137,39 +137,39 @@ export const useServerStore = create<ServerState>()(
         }),
 
       updateChannel: (serverId, channelId, updates) =>
-        set((state) => {
+        set(state => {
           const existing = state.channels[serverId] || [];
           return {
             channels: {
               ...state.channels,
-              [serverId]: existing.map((c) => (c.id === channelId ? { ...c, ...updates } : c)),
+              [serverId]: existing.map(c => (c.id === channelId ? { ...c, ...updates } : c)),
             },
           };
         }),
 
       removeChannel: (serverId, channelId) =>
-        set((state) => {
+        set(state => {
           const existing = state.channels[serverId] || [];
           return {
             channels: {
               ...state.channels,
-              [serverId]: existing.filter((c) => c.id !== channelId),
+              [serverId]: existing.filter(c => c.id !== channelId),
             },
           };
         }),
 
       reorderChannels: (serverId, channels) =>
-        set((state) => ({
+        set(state => ({
           channels: { ...state.channels, [serverId]: channels },
         })),
 
       setServerMembers: (serverId, members) =>
-        set((state) => ({
+        set(state => ({
           serverMembers: { ...state.serverMembers, [serverId]: members },
         })),
 
       addServerMember: (serverId, member) =>
-        set((state) => ({
+        set(state => ({
           serverMembers: {
             ...state.serverMembers,
             [serverId]: { ...state.serverMembers[serverId], [member.user_id]: member },
@@ -177,7 +177,7 @@ export const useServerStore = create<ServerState>()(
         })),
 
       updateServerMember: (serverId, userId, updates) =>
-        set((state) => {
+        set(state => {
           const existing = state.serverMembers[serverId];
           if (existing) {
             return {
@@ -191,7 +191,7 @@ export const useServerStore = create<ServerState>()(
         }),
 
       removeServerMember: (serverId, userId) =>
-        set((state) => {
+        set(state => {
           const existing = state.serverMembers[serverId];
           if (existing) {
             const { [userId]: _, ...updated } = existing;
@@ -203,19 +203,19 @@ export const useServerStore = create<ServerState>()(
         }),
 
       setRoles: (serverId, roles) =>
-        set((state) => ({
+        set(state => ({
           roles: { ...state.roles, [serverId]: roles },
         })),
 
       setCustomEmojis: (serverId, emojis) =>
-        set((state) => ({
+        set(state => ({
           customEmojis: { ...state.customEmojis, [serverId]: emojis },
         })),
     }),
     {
       name: 'phantom-servers',
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
+      partialize: state => ({
         servers: state.servers,
         currentServerId: state.currentServerId,
         currentChannelId: state.currentChannelId,
@@ -226,7 +226,7 @@ export const useServerStore = create<ServerState>()(
 
 interface MessageState {
   messages: Record<string, Message[]>;
-  messageCache: Record<string, Message>;
+  messageCache: Record<string, Message | undefined>;
   optimisticMessages: Record<string, Message>;
   typingUsers: Record<string, TypingIndicator[]>;
   unreadCounts: Record<string, number>;
@@ -262,33 +262,42 @@ export const useMessageStore = create<MessageState>()(
       mentionCounts: {},
 
       setMessages: (channelId, messages) =>
-        set((state) => ({
+        set(state => ({
           messages: { ...state.messages, [channelId]: messages },
-          messageCache: { ...state.messageCache, ...Object.fromEntries(messages.map(m => [m.id, m])) },
+          messageCache: {
+            ...state.messageCache,
+            ...Object.fromEntries(messages.map(m => [m.id, m])),
+          },
         })),
 
       prependMessages: (channelId, messages) =>
-        set((state) => {
+        set(state => {
           const existing = state.messages[channelId] || [];
           return {
             messages: { ...state.messages, [channelId]: [...messages, ...existing] },
-            messageCache: { ...state.messageCache, ...Object.fromEntries(messages.map(m => [m.id, m])) },
+            messageCache: {
+              ...state.messageCache,
+              ...Object.fromEntries(messages.map(m => [m.id, m])),
+            },
           };
         }),
 
       appendMessages: (channelId, messages) =>
-        set((state) => {
+        set(state => {
           const existing = state.messages[channelId] || [];
           return {
             messages: { ...state.messages, [channelId]: [...existing, ...messages] },
-            messageCache: { ...state.messageCache, ...Object.fromEntries(messages.map(m => [m.id, m])) },
+            messageCache: {
+              ...state.messageCache,
+              ...Object.fromEntries(messages.map(m => [m.id, m])),
+            },
           };
         }),
 
-      addMessage: (message) =>
-        set((state) => {
+      addMessage: message =>
+        set(state => {
           const existing = state.messages[message.channel_id] || [];
-          if (!existing.find((m) => m.id === message.id)) {
+          if (!existing.find(m => m.id === message.id)) {
             return {
               messages: { ...state.messages, [message.channel_id]: [message, ...existing] },
               messageCache: { ...state.messageCache, [message.id]: message },
@@ -298,40 +307,42 @@ export const useMessageStore = create<MessageState>()(
         }),
 
       updateMessage: (channelId, messageId, updates) =>
-        set((state) => {
+        set(state => {
           const existing = state.messages[channelId] || [];
           return {
             messages: {
               ...state.messages,
-              [channelId]: existing.map((m) => (m.id === messageId ? { ...m, ...updates } : m)),
+              [channelId]: existing.map(m => (m.id === messageId ? { ...m, ...updates } : m)),
             },
             messageCache: {
               ...state.messageCache,
-              [messageId]: state.messageCache[messageId] ? { ...state.messageCache[messageId], ...updates } : state.messageCache[messageId],
+              [messageId]: state.messageCache[messageId]
+                ? { ...state.messageCache[messageId], ...updates }
+                : state.messageCache[messageId],
             },
           };
         }),
 
       deleteMessage: (channelId, messageId) =>
-        set((state) => {
+        set(state => {
           const existing = state.messages[channelId] || [];
           const { [messageId]: _, ...newCache } = state.messageCache;
           return {
-            messages: { ...state.messages, [channelId]: existing.filter((m) => m.id !== messageId) },
+            messages: { ...state.messages, [channelId]: existing.filter(m => m.id !== messageId) },
             messageCache: newCache,
           };
         }),
 
-      addOptimisticMessage: (message) =>
-        set((state) => ({
+      addOptimisticMessage: message =>
+        set(state => ({
           optimisticMessages: { ...state.optimisticMessages, [message.id]: message },
         })),
 
       confirmOptimisticMessage: (tempId, realMessage) =>
-        set((state) => {
+        set(state => {
           const { [tempId]: _, ...newOptimistic } = state.optimisticMessages;
           const existing = state.messages[realMessage.channel_id] || [];
-          const filtered = existing.filter((m) => m.id !== tempId);
+          const filtered = existing.filter(m => m.id !== tempId);
           return {
             optimisticMessages: newOptimistic,
             messages: { ...state.messages, [realMessage.channel_id]: [realMessage, ...filtered] },
@@ -339,21 +350,21 @@ export const useMessageStore = create<MessageState>()(
           };
         }),
 
-      removeOptimisticMessage: (tempId) =>
-        set((state) => {
+      removeOptimisticMessage: tempId =>
+        set(state => {
           const { [tempId]: _, ...newOptimistic } = state.optimisticMessages;
           return { optimisticMessages: newOptimistic };
         }),
 
       setTypingUsers: (channelId, users) =>
-        set((state) => ({
+        set(state => ({
           typingUsers: { ...state.typingUsers, [channelId]: users },
         })),
 
       addTypingUser: (channelId, user) =>
-        set((state) => {
+        set(state => {
           const existing = state.typingUsers[channelId] || [];
-          if (!existing.find((u) => u.user_id === user.user_id)) {
+          if (!existing.find(u => u.user_id === user.user_id)) {
             return {
               typingUsers: { ...state.typingUsers, [channelId]: [...existing, user] },
             };
@@ -362,45 +373,50 @@ export const useMessageStore = create<MessageState>()(
         }),
 
       removeTypingUser: (channelId, userId) =>
-        set((state) => {
+        set(state => {
           const existing = state.typingUsers[channelId] || [];
           return {
-            typingUsers: { ...state.typingUsers, [channelId]: existing.filter((u) => u.user_id !== userId) },
+            typingUsers: {
+              ...state.typingUsers,
+              [channelId]: existing.filter(u => u.user_id !== userId),
+            },
           };
         }),
 
       setUnreadCount: (channelId, count) =>
-        set((state) => ({
+        set(state => ({
           unreadCounts: { ...state.unreadCounts, [channelId]: count },
         })),
 
-      incrementUnreadCount: (channelId) =>
-        set((state) => ({
-          unreadCounts: { ...state.unreadCounts, [channelId]: (state.unreadCounts[channelId] || 0) + 1 },
+      incrementUnreadCount: channelId =>
+        set(state => ({
+          unreadCounts: {
+            ...state.unreadCounts,
+            [channelId]: (state.unreadCounts[channelId] || 0) + 1,
+          },
         })),
 
-      clearUnreadCount: (channelId) =>
-        set((state) => ({
+      clearUnreadCount: channelId =>
+        set(state => ({
           unreadCounts: { ...state.unreadCounts, [channelId]: 0 },
         })),
 
       setMentionCount: (channelId, count) =>
-        set((state) => ({
+        set(state => ({
           mentionCounts: { ...state.mentionCounts, [channelId]: count },
         })),
 
-      clearCache: () =>
-        set({ messages: {}, messageCache: {}, optimisticMessages: {} }),
+      clearCache: () => set({ messages: {}, messageCache: {}, optimisticMessages: {} }),
 
       pruneCache: (channelId, maxMessages) =>
-        set((state) => {
+        set(state => {
           const existing = state.messages[channelId];
           if (existing && existing.length > maxMessages) {
             const toKeep = existing.slice(0, maxMessages);
             const toRemove = existing.slice(maxMessages);
             const { [channelId]: _, ...newMessages } = state.messages;
             const newCache = { ...state.messageCache };
-            toRemove.forEach((m) => delete newCache[m.id]);
+            toRemove.forEach(m => delete newCache[m.id]);
             return { messages: { ...newMessages, [channelId]: toKeep }, messageCache: newCache };
           }
           return state;
@@ -409,7 +425,7 @@ export const useMessageStore = create<MessageState>()(
     {
       name: 'phantom-messages',
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
+      partialize: state => ({
         unreadCounts: state.unreadCounts,
         mentionCounts: state.mentionCounts,
       }),
@@ -429,26 +445,26 @@ interface DMState {
 
 export const useDMStore = create<DMState>()(
   persist(
-    (set) => ({
+    set => ({
       dmChannels: [],
       currentDMId: null,
-      setDMChannels: (dmChannels) => set({ dmChannels }),
-      addDMChannel: (channel) => set((state) => ({ dmChannels: [channel, ...state.dmChannels] })),
+      setDMChannels: dmChannels => set({ dmChannels }),
+      addDMChannel: channel => set(state => ({ dmChannels: [channel, ...state.dmChannels] })),
       updateDMChannel: (channelId, updates) =>
-        set((state) => ({
-          dmChannels: state.dmChannels.map((c) => (c.id === channelId ? { ...c, ...updates } : c)),
+        set(state => ({
+          dmChannels: state.dmChannels.map(c => (c.id === channelId ? { ...c, ...updates } : c)),
         })),
-      removeDMChannel: (channelId) =>
-        set((state) => ({
-          dmChannels: state.dmChannels.filter((c) => c.id !== channelId),
+      removeDMChannel: channelId =>
+        set(state => ({
+          dmChannels: state.dmChannels.filter(c => c.id !== channelId),
           currentDMId: state.currentDMId === channelId ? null : state.currentDMId,
         })),
-      setCurrentDM: (channelId) => set({ currentDMId: channelId }),
+      setCurrentDM: channelId => set({ currentDMId: channelId }),
     }),
     {
       name: 'phantom-dms',
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ currentDMId: state.currentDMId }),
+      partialize: state => ({ currentDMId: state.currentDMId }),
     }
   )
 );
@@ -504,7 +520,7 @@ interface VoiceState {
   setVideoInputs: (devices: MediaDeviceInfo[]) => void;
 }
 
-export const useVoiceStore = create<VoiceState>((set) => ({
+export const useVoiceStore = create<VoiceState>(set => ({
   connected: false,
   currentChannelId: null,
   sessionId: null,
@@ -525,55 +541,55 @@ export const useVoiceStore = create<VoiceState>((set) => ({
   audioOutputs: [],
   videoInputs: [],
 
-  setConnected: (connected) => set({ connected }),
-  setCurrentChannel: (currentChannelId) => set({ currentChannelId }),
-  setSessionId: (sessionId) => set({ sessionId }),
-  setLocalStream: (localStream) => set({ localStream }),
+  setConnected: connected => set({ connected }),
+  setCurrentChannel: currentChannelId => set({ currentChannelId }),
+  setSessionId: sessionId => set({ sessionId }),
+  setLocalStream: localStream => set({ localStream }),
   addRemoteStream: (userId, stream) =>
-    set((state) => {
+    set(state => {
       const newStreams = new Map(state.remoteStreams);
       newStreams.set(userId, stream);
       return { remoteStreams: newStreams };
     }),
-  removeRemoteStream: (userId) =>
-    set((state) => {
+  removeRemoteStream: userId =>
+    set(state => {
       const newStreams = new Map(state.remoteStreams);
       newStreams.delete(userId);
       return { remoteStreams: newStreams };
     }),
   addPeerConnection: (userId, pc) =>
-    set((state) => {
+    set(state => {
       const newPeers = new Map(state.peerConnections);
       newPeers.set(userId, pc);
       return { peerConnections: newPeers };
     }),
-  removePeerConnection: (userId) =>
-    set((state) => {
+  removePeerConnection: userId =>
+    set(state => {
       const newPeers = new Map(state.peerConnections);
       newPeers.delete(userId);
       return { peerConnections: newPeers };
     }),
-  setSelfMute: (selfMute) => set({ selfMute }),
-  setSelfDeaf: (selfDeaf) => set({ selfDeaf }),
-  toggleMute: () => set((state) => ({ selfMute: !state.selfMute })),
-  toggleDeaf: () => set((state) => ({ selfDeaf: !state.selfDeaf })),
-  toggleVideo: () => set((state) => ({ selfVideo: !state.selfVideo })),
-  toggleScreenShare: () => set((state) => ({ selfStream: !state.selfStream })),
-  setSelfVideo: (selfVideo) => set({ selfVideo }),
-  setSelfStream: (selfStream) => set({ selfStream }),
-  setInputVolume: (inputVolume) => set({ inputVolume }),
-  setOutputVolume: (outputVolume) => set({ outputVolume }),
-  setSelectedInputDevice: (selectedInputDevice) => set({ selectedInputDevice }),
-  setSelectedOutputDevice: (selectedOutputDevice) => set({ selectedOutputDevice }),
-  setSelectedVideoDevice: (selectedVideoDevice) => set({ selectedVideoDevice }),
+  setSelfMute: selfMute => set({ selfMute }),
+  setSelfDeaf: selfDeaf => set({ selfDeaf }),
+  toggleMute: () => set(state => ({ selfMute: !state.selfMute })),
+  toggleDeaf: () => set(state => ({ selfDeaf: !state.selfDeaf })),
+  toggleVideo: () => set(state => ({ selfVideo: !state.selfVideo })),
+  toggleScreenShare: () => set(state => ({ selfStream: !state.selfStream })),
+  setSelfVideo: selfVideo => set({ selfVideo }),
+  setSelfStream: selfStream => set({ selfStream }),
+  setInputVolume: inputVolume => set({ inputVolume }),
+  setOutputVolume: outputVolume => set({ outputVolume }),
+  setSelectedInputDevice: selectedInputDevice => set({ selectedInputDevice }),
+  setSelectedOutputDevice: selectedOutputDevice => set({ selectedOutputDevice }),
+  setSelectedVideoDevice: selectedVideoDevice => set({ selectedVideoDevice }),
   updateVoiceState: (userId, state) =>
-    set((s) => {
+    set(s => {
       const newStates = new Map(s.voiceStates);
       newStates.set(userId, state);
       return { voiceStates: newStates };
     }),
-  removeVoiceState: (userId) =>
-    set((s) => {
+  removeVoiceState: userId =>
+    set(s => {
       const newStates = new Map(s.voiceStates);
       newStates.delete(userId);
       return { voiceStates: newStates };
@@ -600,16 +616,15 @@ export const useVoiceStore = create<VoiceState>((set) => ({
     set({ localStream: stream, connected: true });
   },
   stopLocalStream: () => {
-    set((state) => {
-      state.localStream?.getTracks().forEach((track) => track.stop());
+    set(state => {
+      state.localStream?.getTracks().forEach(track => track.stop());
       return { localStream: null, connected: false };
     });
   },
   setAudioInputs: (devices: MediaDeviceInfo[]) => set({ audioInputs: devices }),
   setAudioOutputs: (devices: MediaDeviceInfo[]) => set({ audioOutputs: devices }),
   setVideoInputs: (devices: MediaDeviceInfo[]) => set({ videoInputs: devices }),
-})
-);
+}));
 
 interface UIState {
   sidebarOpen: boolean;
@@ -629,7 +644,12 @@ interface UIState {
   emojiPickerOpen: boolean;
   emojiPickerPosition: { x: number; y: number } | null;
   contextMenu: { x: number; y: number; type: string; data: any } | null;
-  toasts: Array<{ id: string; message: string; type: 'info' | 'success' | 'warning' | 'error'; duration?: number }>;
+  toasts: Array<{
+    id: string;
+    message: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+    duration?: number;
+  }>;
   setSidebarOpen: (open: boolean) => void;
   setSidebarWidth: (width: number) => void;
   setRightSidebarOpen: (open: boolean) => void;
@@ -646,7 +666,11 @@ interface UIState {
   setCommandPaletteOpen: (open: boolean) => void;
   setEmojiPickerOpen: (open: boolean, position?: { x: number; y: number }) => void;
   setContextMenu: (menu: { x: number; y: number; type: string; data: any } | null) => void;
-  addToast: (toast: { message: string; type: 'info' | 'success' | 'warning' | 'error'; duration?: number }) => void;
+  addToast: (toast: {
+    message: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+    duration?: number;
+  }) => void;
   removeToast: (id: string) => void;
 }
 
@@ -680,7 +704,7 @@ const defaultKeybinds: KeybindSettings = {
 
 export const useUIStore = create<UIState>()(
   persist(
-    (set) => ({
+    set => ({
       sidebarOpen: true,
       sidebarWidth: 240,
       rightSidebarOpen: false,
@@ -700,39 +724,38 @@ export const useUIStore = create<UIState>()(
       contextMenu: null,
       toasts: [],
 
-      setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
-      setSidebarWidth: (sidebarWidth) => set({ sidebarWidth }),
-      setRightSidebarOpen: (rightSidebarOpen) => set({ rightSidebarOpen }),
-      setRightSidebarWidth: (rightSidebarWidth) => set({ rightSidebarWidth }),
-      setOverlayOpen: (overlayOpen) => set({ overlayOpen }),
-      setOverlayConfig: (overlayConfig) =>
-        set((state) => ({ overlayConfig: { ...state.overlayConfig, ...overlayConfig } })),
-      setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
-      setActiveModal: (activeModal) => set({ activeModal }),
-      setTheme: (theme) => set({ theme }),
-      setNotifications: (notifications) =>
-        set((state) => ({ notifications: { ...state.notifications, ...notifications } })),
-      setKeybinds: (keybinds) =>
-        set((state) => ({ keybinds: { ...state.keybinds, ...keybinds } })),
-      setSearchQuery: (searchQuery) => set({ searchQuery }),
-      setSearchResults: (searchResults) => set({ searchResults }),
-      setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
+      setSidebarOpen: sidebarOpen => set({ sidebarOpen }),
+      setSidebarWidth: sidebarWidth => set({ sidebarWidth }),
+      setRightSidebarOpen: rightSidebarOpen => set({ rightSidebarOpen }),
+      setRightSidebarWidth: rightSidebarWidth => set({ rightSidebarWidth }),
+      setOverlayOpen: overlayOpen => set({ overlayOpen }),
+      setOverlayConfig: overlayConfig =>
+        set(state => ({ overlayConfig: { ...state.overlayConfig, ...overlayConfig } })),
+      setSettingsOpen: settingsOpen => set({ settingsOpen }),
+      setActiveModal: activeModal => set({ activeModal }),
+      setTheme: theme => set({ theme }),
+      setNotifications: notifications =>
+        set(state => ({ notifications: { ...state.notifications, ...notifications } })),
+      setKeybinds: keybinds => set(state => ({ keybinds: { ...state.keybinds, ...keybinds } })),
+      setSearchQuery: searchQuery => set({ searchQuery }),
+      setSearchResults: searchResults => set({ searchResults }),
+      setCommandPaletteOpen: commandPaletteOpen => set({ commandPaletteOpen }),
       setEmojiPickerOpen: (emojiPickerOpen, position) =>
         set({ emojiPickerOpen, emojiPickerPosition: position || null }),
-      setContextMenu: (contextMenu) => set({ contextMenu }),
-      addToast: (toast) =>
-        set((state) => ({
+      setContextMenu: contextMenu => set({ contextMenu }),
+      addToast: toast =>
+        set(state => ({
           toasts: [...state.toasts, { ...toast, id: crypto.randomUUID() }],
         })),
-      removeToast: (id) =>
-        set((state) => ({
-          toasts: state.toasts.filter((t) => t.id !== id),
+      removeToast: id =>
+        set(state => ({
+          toasts: state.toasts.filter(t => t.id !== id),
         })),
     }),
     {
       name: 'phantom-ui',
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
+      partialize: state => ({
         sidebarOpen: state.sidebarOpen,
         sidebarWidth: state.sidebarWidth,
         rightSidebarOpen: state.rightSidebarOpen,
@@ -766,10 +789,9 @@ const defaultSettings: AppSettings = {
 
 export const useAppSettingsStore = create<AppSettingsState>()(
   persist(
-    (set) => ({
+    set => ({
       settings: defaultSettings,
-      updateSettings: (settings) =>
-        set((state) => ({ settings: { ...state.settings, ...settings } })),
+      updateSettings: settings => set(state => ({ settings: { ...state.settings, ...settings } })),
       resetSettings: () => set({ settings: defaultSettings }),
     }),
     {
@@ -806,65 +828,65 @@ interface FriendState {
 
 export const useFriendStore = create<FriendState>()(
   persist(
-    (set) => ({
+    set => ({
       friends: [],
       pendingRequests: [],
       sentRequests: [],
       loading: false,
       friendsSidebarOpen: false,
 
-      setFriends: (friends) => set({ friends }),
-      addFriend: (friend) =>
-        set((state) => ({
-          friends: state.friends.some((f) => f.friend_id === friend.friend_id)
+      setFriends: friends => set({ friends }),
+      addFriend: friend =>
+        set(state => ({
+          friends: state.friends.some(f => f.friend_id === friend.friend_id)
             ? state.friends
             : [friend, ...state.friends],
         })),
-      removeFriend: (friendId) =>
-        set((state) => ({
-          friends: state.friends.filter((f) => f.friend_id !== friendId),
+      removeFriend: friendId =>
+        set(state => ({
+          friends: state.friends.filter(f => f.friend_id !== friendId),
         })),
-      setPendingRequests: (pendingRequests) => set({ pendingRequests }),
-      addPendingRequest: (request) =>
-        set((state) => ({
-          pendingRequests: state.pendingRequests.some((r) => r.id === request.id)
+      setPendingRequests: pendingRequests => set({ pendingRequests }),
+      addPendingRequest: request =>
+        set(state => ({
+          pendingRequests: state.pendingRequests.some(r => r.id === request.id)
             ? state.pendingRequests
             : [request, ...state.pendingRequests],
         })),
-      removePendingRequest: (requestId) =>
-        set((state) => ({
-          pendingRequests: state.pendingRequests.filter((r) => r.id !== requestId),
+      removePendingRequest: requestId =>
+        set(state => ({
+          pendingRequests: state.pendingRequests.filter(r => r.id !== requestId),
         })),
       updatePendingRequest: (requestId, updates) =>
-        set((state) => ({
-          pendingRequests: state.pendingRequests.map((r) =>
+        set(state => ({
+          pendingRequests: state.pendingRequests.map(r =>
             r.id === requestId ? { ...r, ...updates } : r
           ),
         })),
-      setSentRequests: (sentRequests) => set({ sentRequests }),
-      addSentRequest: (request) =>
-        set((state) => ({
-          sentRequests: state.sentRequests.some((r) => r.id === request.id)
+      setSentRequests: sentRequests => set({ sentRequests }),
+      addSentRequest: request =>
+        set(state => ({
+          sentRequests: state.sentRequests.some(r => r.id === request.id)
             ? state.sentRequests
             : [request, ...state.sentRequests],
         })),
-      removeSentRequest: (requestId) =>
-        set((state) => ({
-          sentRequests: state.sentRequests.filter((r) => r.id !== requestId),
+      removeSentRequest: requestId =>
+        set(state => ({
+          sentRequests: state.sentRequests.filter(r => r.id !== requestId),
         })),
       updateSentRequest: (requestId, updates) =>
-        set((state) => ({
-          sentRequests: state.sentRequests.map((r) =>
+        set(state => ({
+          sentRequests: state.sentRequests.map(r =>
             r.id === requestId ? { ...r, ...updates } : r
           ),
         })),
-      setLoading: (loading) => set({ loading }),
-      setFriendsSidebarOpen: (open) => set({ friendsSidebarOpen: open }),
+      setLoading: loading => set({ loading }),
+      setFriendsSidebarOpen: open => set({ friendsSidebarOpen: open }),
     }),
     {
       name: 'phantom-friends',
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
+      partialize: state => ({
         friends: state.friends,
         pendingRequests: state.pendingRequests,
         sentRequests: state.sentRequests,

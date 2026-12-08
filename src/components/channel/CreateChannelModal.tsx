@@ -15,8 +15,8 @@ export function CreateChannelModal() {
   const [topic, setTopic] = useState<string>('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const serverChannels = currentServerId ? channels.get(currentServerId) || [] : [];
-  const categories = serverChannels.filter((c) => c.type === 4);
+  const serverChannels = currentServerId ? channels[currentServerId] || [] : [];
+  const categories = serverChannels.filter(c => c.type === 4);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -42,9 +42,11 @@ export function CreateChannelModal() {
     const newErrors: Record<string, string> = {};
     if (!name.trim()) newErrors['name'] = 'Channel name is required';
     if (!/^[a-z0-9-_]+$/.test(name.trim().toLowerCase())) {
-      newErrors['name'] = 'Channel name can only contain lowercase letters, numbers, hyphens, and underscores';
+      newErrors['name'] =
+        'Channel name can only contain lowercase letters, numbers, hyphens, and underscores';
     }
-    if (name.trim().length > 100) newErrors['name'] = 'Channel name must be less than 100 characters';
+    if (name.trim().length > 100)
+      newErrors['name'] = 'Channel name must be less than 100 characters';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -75,10 +77,30 @@ export function CreateChannelModal() {
   if (activeModal !== 'create-channel') return null;
 
   const typeOptions = [
-    { value: 'text', label: 'Text Channel', icon: Hash, description: 'For text messages, files, and images' },
-    { value: 'voice', label: 'Voice Channel', icon: Volume2, description: 'For voice and video calls' },
-    { value: 'announcement', label: 'Announcement Channel', icon: Globe, description: 'For important announcements' },
-    { value: 'forum', label: 'Forum Channel', icon: MessageSquare, description: 'For threaded discussions' },
+    {
+      value: 'text',
+      label: 'Text Channel',
+      icon: Hash,
+      description: 'For text messages, files, and images',
+    },
+    {
+      value: 'voice',
+      label: 'Voice Channel',
+      icon: Volume2,
+      description: 'For voice and video calls',
+    },
+    {
+      value: 'announcement',
+      label: 'Announcement Channel',
+      icon: Globe,
+      description: 'For important announcements',
+    },
+    {
+      value: 'forum',
+      label: 'Forum Channel',
+      icon: MessageSquare,
+      description: 'For threaded discussions',
+    },
   ] as const;
 
   return (
@@ -98,43 +120,50 @@ export function CreateChannelModal() {
         />
 
         <motion.div
-          className="w-full max-w-md bg-[var(--bg-base)] border border-[var(--border-default)] rounded-2xl shadow-2xl overflow-hidden"
+          className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-base)] shadow-2xl"
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: -20 }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          onClick={(e) => e.stopPropagation()}
+          onClick={e => e.stopPropagation()}
         >
-          <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)]">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-6 py-4">
             <h2 className="text-lg font-semibold text-[var(--text-primary)]">Create Channel</h2>
             <button
-              className="p-2 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              className="rounded-lg p-2 text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               onClick={handleClose}
               aria-label="Close"
             >
-              <X className="w-5 h-5" />
+              <X className="h-5 w-5" />
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5 p-6">
             <div>
-              <label className="flex items-center justify-between mb-2">
+              <label className="mb-2 flex items-center justify-between">
                 <span className="text-sm font-medium text-[var(--text-primary)]">Channel Type</span>
               </label>
               <div className="grid grid-cols-2 gap-2">
-                {typeOptions.map((option) => (
+                {typeOptions.map(option => (
                   <Tooltip key={option.value} content={option.description} position="top">
                     <button
                       type="button"
                       className={cn(
-                        'flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-colors',
+                        'flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-colors',
                         type === option.value
                           ? 'border-[var(--accent-primary)] bg-[var(--accent-primary-dim)]'
                           : 'border-[var(--border-default)] hover:border-[var(--border-focus)]'
                       )}
                       onClick={() => setType(option.value as any)}
                     >
-                      <option.icon className={cn('w-6 h-6', type === option.value ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]')} />
+                      <option.icon
+                        className={cn(
+                          'h-6 w-6',
+                          type === option.value
+                            ? 'text-[var(--accent-primary)]'
+                            : 'text-[var(--text-muted)]'
+                        )}
+                      />
                       <span className="text-sm font-medium">{option.label}</span>
                     </button>
                   </Tooltip>
@@ -143,19 +172,27 @@ export function CreateChannelModal() {
             </div>
 
             <div>
-              <label className="flex items-center justify-between mb-2">
+              <label className="mb-2 flex items-center justify-between">
                 <span className="text-sm font-medium text-[var(--text-primary)]">Channel Name</span>
                 <span className="text-xs text-[var(--text-muted)]">{name.length}/100</span>
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">#</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
+                  #
+                </span>
                 <input
                   type="text"
                   value={name}
-                  onChange={(e) => { setName(e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, '')); setErrors((prev) => { delete prev['name']; return prev; }); }}
+                  onChange={e => {
+                    setName(e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, ''));
+                    setErrors(prev => {
+                      delete prev['name'];
+                      return prev;
+                    });
+                  }}
                   placeholder="channel-name"
                   className={cn(
-                    'w-full pl-8 pr-4 py-2.5 bg-[var(--bg-elevated)] border rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--border-focus)] focus:outline-none transition-colors',
+                    'w-full rounded-lg border bg-[var(--bg-elevated)] py-2.5 pl-8 pr-4 text-[var(--text-primary)] placeholder-[var(--text-muted)] transition-colors focus:border-[var(--border-focus)] focus:outline-none',
                     errors['name'] ? 'border-[var(--danger)]' : 'border-[var(--border-default)]'
                   )}
                   maxLength={100}
@@ -168,48 +205,56 @@ export function CreateChannelModal() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">Topic (Optional)</label>
+              <label className="mb-2 block text-sm font-medium text-[var(--text-primary)]">
+                Topic (Optional)
+              </label>
               <textarea
                 value={topic}
-                onChange={(e) => setTopic(e.target.value)}
+                onChange={e => setTopic(e.target.value)}
                 placeholder="What's this channel about?"
-                className="w-full px-4 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--border-focus)] focus:outline-none transition-colors resize-none"
+                className="w-full resize-none rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2.5 text-[var(--text-primary)] placeholder-[var(--text-muted)] transition-colors focus:border-[var(--border-focus)] focus:outline-none"
                 rows={3}
                 maxLength={1024}
               />
-              <p className="mt-1 text-xs text-[var(--text-muted)] right-align">{topic.length}/1024</p>
+              <p className="right-align mt-1 text-xs text-[var(--text-muted)]">
+                {topic.length}/1024
+              </p>
             </div>
 
             {categories.length > 0 && (
               <div>
-                <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">Category (Optional)</label>
-                <select
-                  className="w-full px-4 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none transition-colors"
-                >
+                <label className="mb-2 block text-sm font-medium text-[var(--text-primary)]">
+                  Category (Optional)
+                </label>
+                <select className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2.5 text-[var(--text-primary)] transition-colors focus:border-[var(--border-focus)] focus:outline-none">
                   <option value="">No Category</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                  {categories.map(cat => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
                   ))}
                 </select>
               </div>
             )}
 
-            <div className="flex items-center gap-3 pt-4 border-t border-[var(--border-subtle)]">
+            <div className="flex items-center gap-3 border-t border-[var(--border-subtle)] pt-4">
               <button
                 type="submit"
-                className="flex-1 px-4 py-2.5 bg-[var(--accent-primary)] text-[var(--bg-deep)] font-medium rounded-lg hover:bg-[var(--accent-secondary)] transition-colors flex items-center justify-center gap-2"
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--accent-primary)] px-4 py-2.5 font-medium text-[var(--bg-deep)] transition-colors hover:bg-[var(--accent-secondary)]"
                 disabled={!name.trim()}
               >
-                <Check className="w-4 h-4" />
+                <Check className="h-4 w-4" />
                 Create Channel
               </button>
               <Tooltip content="Create a category instead" position="top">
                 <button
                   type="button"
-                  className="px-4 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] font-medium rounded-lg hover:bg-[var(--bg-hover)] transition-colors"
-                  onClick={() => { /* Open create category */ }}
+                  className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2.5 font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)]"
+                  onClick={() => {
+                    /* Open create category */
+                  }}
                 >
-                  <FolderPlus className="w-4 h-4" />
+                  <FolderPlus className="h-4 w-4" />
                 </button>
               </Tooltip>
             </div>

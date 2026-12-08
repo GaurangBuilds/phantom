@@ -1,24 +1,33 @@
-import { createClient, SupabaseClient, RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js';
+import {
+  createClient,
+  SupabaseClient,
+  RealtimeChannel,
+  RealtimePostgresChangesPayload,
+} from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 
-const SUPABASE_URL = process.env['NEXT_PUBLIC_SUPABASE_URL'] || process.env['VITE_SUPABASE_URL'];
-const SUPABASE_ANON_KEY = process.env['NEXT_PUBLIC_SUPABASE_ANON_KEY'] || process.env['VITE_SUPABASE_ANON_KEY'];
+const SUPABASE_URL =
+  process.env['NEXT_PUBLIC_SUPABASE_URL'] || process.env['VITE_SUPABASE_URL'] || '';
+const SUPABASE_ANON_KEY =
+  process.env['NEXT_PUBLIC_SUPABASE_ANON_KEY'] || process.env['VITE_SUPABASE_ANON_KEY'] || '';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-  throw new Error('Missing Supabase environment variables: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY must be set');
+  throw new Error(
+    'Missing Supabase environment variables: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY must be set'
+  );
 }
 
-let supabaseInstance: SupabaseClient<Database> | null = null;
+let supabaseInstance: SupabaseClient<any> | null = null;
 
-export function getSupabaseClient(): SupabaseClient<Database> {
+export function getSupabaseClient(): SupabaseClient<any> {
   if (!supabaseInstance) {
-    supabaseInstance = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    supabaseInstance = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: {
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: true,
         storage: {
-          getItem: (key) => {
+          getItem: key => {
             if (typeof window !== 'undefined') {
               return window.localStorage.getItem(key);
             }
@@ -29,7 +38,7 @@ export function getSupabaseClient(): SupabaseClient<Database> {
               window.localStorage.setItem(key, value);
             }
           },
-          removeItem: (key) => {
+          removeItem: key => {
             if (typeof window !== 'undefined') {
               window.localStorage.removeItem(key);
             }
@@ -60,9 +69,15 @@ export function createRealtimeChannel(channelName: string): RealtimeChannel {
 
 export function subscribeToMessages(
   channelId: string,
-  onInsert: (payload: RealtimePostgresChangesPayload<Database['public']['Tables']['messages']['Row']>) => void,
-  onUpdate: (payload: RealtimePostgresChangesPayload<Database['public']['Tables']['messages']['Row']>) => void,
-  onDelete: (payload: RealtimePostgresChangesPayload<Database['public']['Tables']['messages']['Row']>) => void
+  onInsert: (
+    payload: RealtimePostgresChangesPayload<Database['public']['Tables']['messages']['Row']>
+  ) => void,
+  onUpdate: (
+    payload: RealtimePostgresChangesPayload<Database['public']['Tables']['messages']['Row']>
+  ) => void,
+  onDelete: (
+    payload: RealtimePostgresChangesPayload<Database['public']['Tables']['messages']['Row']>
+  ) => void
 ): RealtimeChannel {
   const channel = createRealtimeChannel(`messages:${channelId}`);
 
@@ -97,7 +112,7 @@ export function subscribeToMessages(
       },
       onDelete
     )
-    .subscribe((status) => {
+    .subscribe(status => {
       if (status !== 'SUBSCRIBED') {
         console.error(`Failed to subscribe to messages:${channelId}:`, status);
       }
@@ -108,7 +123,9 @@ export function subscribeToMessages(
 
 export function subscribeToVoiceStates(
   channelId: string,
-  onChange: (payload: RealtimePostgresChangesPayload<Database['public']['Tables']['voice_states']['Row']>) => void
+  onChange: (
+    payload: RealtimePostgresChangesPayload<Database['public']['Tables']['voice_states']['Row']>
+  ) => void
 ): RealtimeChannel {
   const channel = createRealtimeChannel(`voice:${channelId}`);
 
@@ -141,11 +158,11 @@ export function subscribeToPresence(
 
   // Register presence callbacks BEFORE subscribe
   channel.on('presence', { event: 'join' }, ({ key, newPresences }) => {
-    newPresences.forEach((p) => onJoin(key, p));
+    newPresences.forEach(p => onJoin(key, p));
   });
 
   channel.on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
-    leftPresences.forEach((p) => onLeave(key, p));
+    leftPresences.forEach(p => onLeave(key, p));
   });
 
   channel.on('presence', { event: 'sync' }, () => {
@@ -154,7 +171,7 @@ export function subscribeToPresence(
   });
 
   // Subscribe after all callbacks are registered
-  channel.subscribe((status) => {
+  channel.subscribe(status => {
     if (status !== 'SUBSCRIBED') {
       console.error('Failed to subscribe to presence:', status);
     }
@@ -163,7 +180,11 @@ export function subscribeToPresence(
   return channel;
 }
 
-export function trackPresence(channel: RealtimeChannel, userId: string, data: any): RealtimeChannel {
+export function trackPresence(
+  channel: RealtimeChannel,
+  userId: string,
+  data: any
+): RealtimeChannel {
   channel.track({ user_id: userId, ...data });
   return channel;
 }
@@ -190,7 +211,10 @@ export async function getPublicUrl(bucket: string, path: string): Promise<string
   return data.publicUrl;
 }
 
-export async function deleteFile(bucket: string, paths: string[]): Promise<{ error: Error | null }> {
+export async function deleteFile(
+  bucket: string,
+  paths: string[]
+): Promise<{ error: Error | null }> {
   const { error } = await supabase.storage.from(bucket).remove(paths);
   return { error: error ? new Error(error.message) : null };
 }
@@ -247,12 +271,16 @@ export async function signOut() {
 }
 
 export async function getSession() {
-  const { data: { session } } = await supabase.auth.getSession();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
   return session;
 }
 
 export async function getUser() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   return user;
 }
 
@@ -272,7 +300,11 @@ export async function updatePassword(password: string) {
   return { data, error };
 }
 
-export async function updateProfile(updates: { username?: string; display_name?: string; avatar_url?: string }) {
+export async function updateProfile(updates: {
+  username?: string;
+  display_name?: string;
+  avatar_url?: string;
+}) {
   const { data, error } = await supabase.auth.updateUser({ data: updates });
   return { data, error };
 }
